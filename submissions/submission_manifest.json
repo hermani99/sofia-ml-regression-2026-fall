@@ -1,0 +1,54 @@
+[
+  {
+    "filename": "Ishengoma_Herman_sub1_bayes_const.csv",
+    "submission_title": "Ishengoma_Herman",
+    "experiment_name": "bayes_constant",
+    "oof_r2": 0.638942,
+    "n_rows": 2500,
+    "pred_mean": -35.506985,
+    "pred_std": 92.188465,
+    "pred_min": -399.117514,
+    "pred_max": 313.370386,
+    "created_utc": "2026-11-29T22:08:29+00:00",
+    "notes": "Two-regime RANSAC+OLS + exact truncated-normal Bayes NaN integral + constant EM corruption rate"
+  },
+  {
+    "filename": "Ishengoma_Herman_sub2_bayes_x0.csv",
+    "submission_title": "Ishengoma_Herman",
+    "experiment_name": "bayes_x0",
+    "oof_r2": 0.6421,
+    "n_rows": 2500,
+    "pred_mean": -35.628666,
+    "pred_std": 92.447559,
+    "pred_min": -412.939532,
+    "pred_max": 311.953687,
+    "created_utc": "2026-11-29T22:11:09+00:00",
+    "notes": "Two-regime RANSAC+OLS + exact truncated-normal Bayes NaN integral + regularized p(|x0|)"
+  },
+  {
+    "filename": "Ishengoma_Herman_sub3_bayes_em.csv",
+    "submission_title": "Ishengoma_Herman",
+    "experiment_name": "bayes_em",
+    "oof_r2": 0.638939,
+    "n_rows": 2500,
+    "pred_mean": -35.589199,
+    "pred_std": 92.212964,
+    "pred_min": -399.362199,
+    "pred_max": 313.321478,
+    "created_utc": "2026-11-29T22:15:12+00:00",
+    "notes": "Two-regime Joint-EM MLE + truncated-normal Bayes NaN integral + constant EM rate"
+  },
+  {
+    "filename": "Ishengoma_Herman_final.csv",
+    "submission_title": "Ishengoma_Herman",
+    "experiment_name": "final_piecewise_bayes_em",
+    "oof_r2": 0.638942,
+    "n_rows": 2500,
+    "pred_mean": -35.506985,
+    "pred_std": 92.188465,
+    "pred_min": -399.117514,
+    "pred_max": 313.370386,
+    "created_utc": "2026-11-29T22:21:40+00:00",
+    "notes": "Final reproducible submission for Sofia ML Regression 2026 Fall"
+  }
+]

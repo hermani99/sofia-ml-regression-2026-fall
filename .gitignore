@@ -1,0 +1,23 @@
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/
+
+# Competition raw data (download from Kaggle into data/)
+data/*.csv
+data/*.zip
+
+# Large binary artifacts / scratch outputs
+*.pkl
+*.joblib
+catboost_info/
+submissions/*.csv

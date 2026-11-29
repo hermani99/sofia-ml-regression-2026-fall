@@ -1,0 +1,14 @@
+timestamp_utc,experiment_name,model_family,oof_r2,fold_r2_mean,fold_r2_std,oof_rmse,runtime_seconds,notes
+2026-11-29T21:50:44+00:00,mlp_quantile,neural,0.494824,0.503653,0.078506,81.735046,2.33,Quantile-normal MLP Regressor with early stopping
+2026-11-29T21:50:44+00:00,kernel_ridge_rbf,kernel,0.453433,0.461399,0.070024,85.01756,0.95,RBF Kernel Ridge Regression (L2-optimal smooth kernel)
+2026-11-29T21:50:44+00:00,catboost_default,gbdt,0.452622,0.459433,0.064501,85.080652,9.44,"CatBoost Regressor (symmetric oblivious trees, native NaN)"
+2026-11-29T21:50:44+00:00,kernel_ridge_poly3,kernel,0.446567,0.45352,0.066986,85.549927,1.26,Degree-3 Polynomial Kernel Ridge Regression
+2026-11-29T21:50:44+00:00,poly2_ridge,polynomial,0.441025,0.446216,0.060267,85.977182,0.18,Degree-2 polynomial interactions + RidgeCV
+2026-11-29T21:50:44+00:00,svr_rbf,kernel,0.43912,0.450133,0.08624,86.123559,2.09,RBF Support Vector Regressor (smooth nonlinear manifold)
+2026-11-29T21:50:44+00:00,lightgbm_default,gbdt,0.425579,0.431868,0.063581,87.156962,27.96,LightGBM Regressor (native NaN handling)
+2026-11-29T21:50:44+00:00,xgboost_default,gbdt,0.408777,0.413118,0.060111,88.42249,9.98,XGBoost Regressor (native NaN handling)
+2026-11-29T21:50:44+00:00,hist_gbdt_default,gbdt,0.40822,0.414623,0.066533,88.464131,31.19,Scikit-Learn HistGradientBoosting (native NaN handling)
+2026-11-29T21:50:44+00:00,spline_ridge,spline,0.294518,0.297228,0.059618,96.589489,0.18,Cubic B-spline basis expansion + RidgeCV (additive nonlinear)
+2026-11-29T21:50:44+00:00,extratrees_default,forest,0.287267,0.292308,0.051598,97.084626,3.88,ExtraTreesRegressor (500 trees)
+2026-11-29T21:50:44+00:00,ridge_raw_baseline,linear,0.267449,0.273295,0.067839,98.425122,0.07,Median impute + StandardScaler + RidgeCV (linear floor)
+2026-11-29T21:50:44+00:00,huber_linear,linear,0.264102,0.270555,0.07065,98.649716,0.08,Robust linear regression (outlier sensitivity diagnostic)
