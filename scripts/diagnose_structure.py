@@ -65,7 +65,9 @@ def inspect_missingness_signal(X: pd.DataFrame, y: np.ndarray) -> None:
     nan_count = X.isna().sum(axis=1).to_numpy()
     corr_count = float(np.corrcoef(nan_count, y)[0, 1])
     logger.info("\n=== Missingness Diagnostics ===")
-    logger.info("Row NaN count distribution: %s", pd.Series(nan_count).value_counts().sort_index().to_dict())
+    logger.info(
+        "Row NaN count distribution: %s", pd.Series(nan_count).value_counts().sort_index().to_dict()
+    )
     logger.info("Corr(row_nan_count, target) = %+.4f", corr_count)
     top_miss = []
     for col in X.columns:
@@ -83,7 +85,9 @@ def inspect_feature_level_interactions(X: pd.DataFrame, y: np.ndarray) -> None:
     complete_mask = ~X.isna().any(axis=1)
     Xc = X.loc[complete_mask]
     yc = y[complete_mask]
-    logger.info("\nComplete rows (zero NaNs): %d / %d (%.1f%%)", len(Xc), len(X), 100 * len(Xc) / len(X))
+    logger.info(
+        "\nComplete rows (zero NaNs): %d / %d (%.1f%%)", len(Xc), len(X), 100 * len(Xc) / len(X)
+    )
 
     # Also test unscaled polynomial Lasso on complete rows
     poly = PolynomialFeatures(degree=2, include_bias=False)

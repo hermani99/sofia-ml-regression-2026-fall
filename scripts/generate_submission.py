@@ -121,11 +121,19 @@ def build_candidate(name: str):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train, cross-validate, and save a Kaggle submission.")
+    parser = argparse.ArgumentParser(
+        description="Train, cross-validate, and save a Kaggle submission."
+    )
     parser.add_argument("--candidate", required=True, help="Named model candidate to train.")
-    parser.add_argument("--tag", required=True, help="Short submission tag (e.g. sub1_bayes_const).")
+    parser.add_argument(
+        "--tag", required=True, help="Short submission tag (e.g. sub1_bayes_const)."
+    )
     parser.add_argument("--repeats", type=int, default=5, help="CV repeats for validation.")
-    parser.add_argument("--full-fit", action="store_true", help="Use full-train refit instead of CV-fold average for test preds.")
+    parser.add_argument(
+        "--full-fit",
+        action="store_true",
+        help="Use full-train refit instead of CV-fold average for test preds.",
+    )
     args = parser.parse_args()
 
     paths = ProjectPaths.discover()

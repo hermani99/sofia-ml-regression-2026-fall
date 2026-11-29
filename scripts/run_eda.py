@@ -24,7 +24,9 @@ def main() -> None:
     )
 
     summary = run_eda(bundle, paths)
-    logger.info("Adversarial validation AUC (train vs test): %.4f", summary["adversarial_validation_auc"])
+    logger.info(
+        "Adversarial validation AUC (train vs test): %.4f", summary["adversarial_validation_auc"]
+    )
     logger.info("Target stats: %s", json.dumps(summary["target_stats"]))
     logger.info("ID signal: %s", json.dumps(summary["id_signal"]))
     logger.info("Top 8 ExtraTrees features:")

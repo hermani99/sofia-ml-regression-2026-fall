@@ -52,9 +52,7 @@ def save_regime_and_corruption_discovery_figure(paths: ProjectPaths) -> None:
     res = yc - base_pred
     x11 = Xc[:, 11]
     x6 = Xc[:, 6]
-    delta_fit = model.delta_reg_.predict(
-        np.column_stack([x11**2, np.log(np.abs(x6) + 0.5)])
-    )
+    delta_fit = model.delta_reg_.predict(np.column_stack([x11**2, np.log(np.abs(x6) + 0.5)]))
     is_corrupt = (np.abs(delta_fit) > 5.0) & (np.abs(res - delta_fit) < np.abs(res))
 
     fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3))
@@ -72,8 +70,8 @@ def save_regime_and_corruption_discovery_figure(paths: ProjectPaths) -> None:
     axes[0].set_yticklabels(feat_labels)
     axes[0].invert_yaxis()
     axes[0].axvline(0.0, color="#334155", lw=0.8)
-    axes[0].set_title("1. Regime Weight Flip (x17 + x11 >= 0)")
-    axes[0].set_xlabel("Recovered Linear Weight")
+    axes[0].set_title("1. Two Linear Models (x17 + x11 >= 0)")
+    axes[0].set_xlabel("Linear Weight (Slope)")
     axes[0].legend(fontsize=8.5, loc="lower left")
 
     # Panel 2: Exact bimodal residual vs x11
@@ -83,7 +81,7 @@ def save_regime_and_corruption_discovery_figure(paths: ProjectPaths) -> None:
         s=10,
         alpha=0.35,
         color="#10B981",
-        label=f"Clean (~87.3%, σ={model.noise_std_:.2f})",
+        label=f"Clean (~87.3%, std={model.noise_std_:.2f})",
     )
     axes[1].scatter(
         x11[is_corrupt],
@@ -91,7 +89,7 @@ def save_regime_and_corruption_discovery_figure(paths: ProjectPaths) -> None:
         s=14,
         alpha=0.75,
         color="#DC2626",
-        label=f"Corrupted (~{100*model.base_corruption_prob_:.1f}%)",
+        label=f"Outliers (~{100 * model.base_corruption_prob_:.1f}%)",
     )
     x_grid = np.linspace(-15, 15, 200)
     axes[1].plot(
@@ -100,18 +98,18 @@ def save_regime_and_corruption_discovery_figure(paths: ProjectPaths) -> None:
         color="#111827",
         ls="--",
         lw=1.4,
-        label=r"$-4.0\,x_{11}^2 + 4.42\ln(|x_6|+0.5)$",
+        label=r"$-4.0\,x_{11}^2 + 4.4\ln(|x_6|+0.5)$",
     )
-    axes[1].set_title("2. Regime Residuals vs. x11")
+    axes[1].set_title("2. Prediction Errors vs. x11")
     axes[1].set_xlabel("x11")
-    axes[1].set_ylabel("y − w_regimeᵀ x")
+    axes[1].set_ylabel("Actual − Linear Prediction")
     axes[1].set_ylim(-850, 120)
     axes[1].legend(fontsize=8, loc="lower center")
 
     # Panel 3: Exact recovery of +4.42*log(|x6|+0.5) on corrupted rows
     rem = res[is_corrupt] + 4.0 * (x11[is_corrupt] ** 2)
     a6 = np.abs(x6[is_corrupt])
-    axes[2].scatter(a6, rem, s=16, alpha=0.65, color="#7C3AED", label="Corrupted rows")
+    axes[2].scatter(a6, rem, s=16, alpha=0.65, color="#7C3AED", label="Outlier rows")
     g6 = np.linspace(0.05, 55, 200)
     axes[2].plot(
         g6,
@@ -120,9 +118,9 @@ def save_regime_and_corruption_discovery_figure(paths: ProjectPaths) -> None:
         lw=1.8,
         label=f"{model.delta_reg_.coef_[1]:.2f}·ln(|x6|+0.5) {model.delta_reg_.intercept_:+.2f}",
     )
-    axes[2].set_title("3. Secondary Corruption Term vs. |x6|")
+    axes[2].set_title("3. Secondary Outlier Curve vs. |x6|")
     axes[2].set_xlabel("|x6|")
-    axes[2].set_ylabel("residual + 4·x11²")
+    axes[2].set_ylabel("Error + 4·x11²")
     axes[2].legend(fontsize=8.5, loc="lower right")
 
     fig.tight_layout()
@@ -135,19 +133,19 @@ def save_regime_and_corruption_discovery_figure(paths: ProjectPaths) -> None:
 def save_experiment_progression_figure(paths: ProjectPaths, final_lb: float) -> None:
     """Create a crisp horizontal bar chart showing CV progression from Baseline to Final."""
     stages = [
-        ("Ridge Baseline (Raw X)", 0.2675, "#94A3B8"),
-        ("ExtraTrees (Raw X)", 0.2873, "#94A3B8"),
-        ("Cubic Spline Ridge (Additive)", 0.2945, "#94A3B8"),
-        ("LightGBM (Raw X)", 0.4256, "#64748B"),
-        ("Poly-2 Ridge (Interactions)", 0.4410, "#64748B"),
-        ("CatBoost (Raw X)", 0.4526, "#64748B"),
-        ("Kernel Ridge RBF (Raw X)", 0.4534, "#64748B"),
-        ("MLP Quantile (Best Raw Model)", 0.4948, "#3B82F6"),
-        ("CatBoost + Structural FE", 0.5611, "#2563EB"),
-        ("MLP + Structural FE", 0.5962, "#2563EB"),
-        ("Naive Piecewise OLS (x17+x11≥0)", 0.6036, "#1D4ED8"),
-        ("Ridge + Structural FE", 0.6246, "#1D4ED8"),
-        ("PiecewiseBayes (Joint EM + Trunc. NaN)", 0.6389, "#059669"),
+        ("Weighted k-NN (k=25, Lecture 6)", 0.2602, "#94A3B8"),
+        ("Ridge Linear Regression (Lecture 7)", 0.2675, "#94A3B8"),
+        ("Cubic Spline Ridge (1D Curves Only)", 0.2945, "#94A3B8"),
+        ("LightGBM (Raw Features)", 0.4256, "#64748B"),
+        ("Degree-2 Polynomial + Ridge (Lecture 7)", 0.4410, "#64748B"),
+        ("CatBoost (Raw Features)", 0.4526, "#64748B"),
+        ("Degree-2 Polynomial + LASSO (Lecture 7)", 0.4680, "#3B82F6"),
+        ("Neural Net / MLP (Raw Features)", 0.4948, "#3B82F6"),
+        ("CatBoost + Split & Outlier Features", 0.5611, "#2563EB"),
+        ("MLP + Split & Outlier Features", 0.5962, "#2563EB"),
+        ("Two Linear Models (Split x17+x11 ≥ 0)", 0.6036, "#1D4ED8"),
+        ("Ridge + Split & Outlier Features", 0.6246, "#1D4ED8"),
+        ("Final: Clean Two-Line + Outlier Expectation", 0.6389, "#059669"),
     ]
 
     labels = [s[0] for s in stages]

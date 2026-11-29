@@ -108,4 +108,3 @@ def test_piecewise_bayes_recovers_synthetic_dgp() -> None:
     Xt = fe.transform(X_df.iloc[700:])
     assert np.all(np.isfinite(Xt))
     assert Xt.shape == (200, 45)
-

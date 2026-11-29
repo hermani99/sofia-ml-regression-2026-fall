@@ -40,7 +40,9 @@ class StructuralFeatureTransformer(BaseEstimator, TransformerMixin):
         self.include_abs_x0 = include_abs_x0
         self.log6_shift = log6_shift
 
-    def fit(self, X: pd.DataFrame | np.ndarray, y: np.ndarray | None = None) -> StructuralFeatureTransformer:
+    def fit(
+        self, X: pd.DataFrame | np.ndarray, y: np.ndarray | None = None
+    ) -> StructuralFeatureTransformer:
         arr = np.asarray(X, dtype=float)
         self.n_features_in_ = arr.shape[1]
         self.means_: np.ndarray = np.nanmean(arr, axis=0)

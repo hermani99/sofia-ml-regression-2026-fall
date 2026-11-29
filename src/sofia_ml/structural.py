@@ -237,7 +237,9 @@ class PiecewiseBayesRegressor(BaseEstimator, RegressorMixin):
         p_model = self.prob_clf_.predict_proba((abs_x0 / self.stds_[IDX_X0])[:, None])[:, 1]
         if self.corruption_prob_mode == "abs_x0":
             return p_model
-        return (1.0 - self.prob_shrinkage) * self.base_corruption_prob_ + self.prob_shrinkage * p_model
+        return (
+            1.0 - self.prob_shrinkage
+        ) * self.base_corruption_prob_ + self.prob_shrinkage * p_model
 
     def predict(self, X: pd.DataFrame | np.ndarray) -> np.ndarray:
         arr = np.asarray(X, dtype=float)

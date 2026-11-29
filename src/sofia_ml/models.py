@@ -16,6 +16,7 @@ from sklearn.ensemble import ExtraTreesRegressor, HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.kernel_ridge import KernelRidge
 from sklearn.linear_model import HuberRegressor, RidgeCV
+from sklearn.neighbors import KNeighborsRegressor
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import (
@@ -44,6 +45,18 @@ class ModelSpec:
 def build_benchmark_specs(seed: int = DEFAULT_RANDOM_SEED) -> list[ModelSpec]:
     """Return a clean, diverse suite of baseline and nonlinear regression models."""
     return [
+        ModelSpec(
+            name="knn_weighted",
+            family="knn",
+            description="Distance-weighted k-NN Regression (k=25, Lecture 6)",
+            factory=lambda: Pipeline(
+                [
+                    ("imputer", SimpleImputer(strategy="median")),
+                    ("scaler", StandardScaler()),
+                    ("model", KNeighborsRegressor(n_neighbors=25, weights="distance")),
+                ]
+            ),
+        ),
         ModelSpec(
             name="ridge_raw_baseline",
             family="linear",

@@ -151,7 +151,9 @@ def _save_target_plot(bundle: DatasetBundle, figures_dir: Path) -> None:
 
     sns.histplot(y, bins=50, kde=True, color="#2563EB", ax=axes[0])
     axes[0].axvline(np.mean(y), color="#DC2626", linestyle="--", label=f"Mean: {np.mean(y):.2f}")
-    axes[0].axvline(np.median(y), color="#059669", linestyle=":", label=f"Median: {np.median(y):.2f}")
+    axes[0].axvline(
+        np.median(y), color="#059669", linestyle=":", label=f"Median: {np.median(y):.2f}"
+    )
     axes[0].set_title("Target Distribution (n = 2,500)")
     axes[0].set_xlabel("target")
     axes[0].legend()
@@ -250,13 +252,17 @@ def _save_feature_distributions_plot(bundle: DatasetBundle, figures_dir: Path) -
     fig, axes = plt.subplots(4, 5, figsize=(14, 9.2))
     for ax, col in zip(axes.flat, bundle.feature_names, strict=True):
         sns.kdeplot(bundle.X_train[col].dropna(), ax=ax, label="Train", color="#2563EB", lw=1.4)
-        sns.kdeplot(bundle.X_test[col].dropna(), ax=ax, label="Test", color="#F97316", lw=1.2, ls="--")
+        sns.kdeplot(
+            bundle.X_test[col].dropna(), ax=ax, label="Test", color="#F97316", lw=1.2, ls="--"
+        )
         ax.set_title(col, fontsize=10)
         ax.set_xlabel("")
         ax.set_ylabel("")
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper right", frameon=True)
-    fig.suptitle("Train vs. Test Feature Distributions (x0–x19)", fontsize=14, fontweight="bold", y=1.01)
+    fig.suptitle(
+        "Train vs. Test Feature Distributions (x0–x19)", fontsize=14, fontweight="bold", y=1.01
+    )
     fig.tight_layout()
     fig.savefig(figures_dir / "05_train_test_distributions.png", bbox_inches="tight")
     plt.close(fig)

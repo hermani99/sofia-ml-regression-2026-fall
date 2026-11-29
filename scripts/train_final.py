@@ -73,7 +73,11 @@ def main() -> None:
 
     logger.info("=== Final Model Summary ===")
     logger.info("5x10-Fold Stratified CV OOF R2 : %.6f", cv_result.oof_r2)
-    logger.info("Fold R2 Mean +/- Std           : %.6f +/- %.5f", cv_result.fold_r2_mean, cv_result.fold_r2_std)
+    logger.info(
+        "Fold R2 Mean +/- Std           : %.6f +/- %.5f",
+        cv_result.fold_r2_mean,
+        cv_result.fold_r2_std,
+    )
     logger.info("OOF RMSE                       : %.4f", cv_result.oof_rmse)
     logger.info("Recovered EM corruption rate p : %.5f", final_model.base_corruption_prob_)
     logger.info("Recovered noise sigma          : %.5f", final_model.noise_std_)

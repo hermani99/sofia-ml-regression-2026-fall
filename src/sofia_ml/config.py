@@ -11,9 +11,7 @@ FEATURE_COLUMNS: tuple[str, ...] = tuple(f"x{i}" for i in range(20))
 
 TRAIN_FILENAME: str = "fall2026_kaggle_linear_regression_challenge_train.csv"
 TEST_FILENAME: str = "fall2026_kaggle_linear_regression_challenge_test.csv"
-SAMPLE_SUBMISSION_FILENAME: str = (
-    "fall2026_kaggle_linear_regression_challenge_sampleSubmission.csv"
-)
+SAMPLE_SUBMISSION_FILENAME: str = "fall2026_kaggle_linear_regression_challenge_sampleSubmission.csv"
 
 BASELINE_PUBLIC_R2: float = 0.28575
 DEFAULT_RANDOM_SEED: int = 42
