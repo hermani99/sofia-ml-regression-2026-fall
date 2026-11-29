@@ -292,131 +292,100 @@ def build_deck(paths: ProjectPaths) -> Path:
     c.setAuthor("Herman Ishengoma")
 
     # =========================================================================
-    # SLIDE 1: tl;dr (Strictly 1 Slide)
+    # SLIDE 1: Minimalist tl;dr (Strictly 1 Slide)
     # =========================================================================
-    c.setFillColor(NAVY)
+    c.setFillColor(WHITE)
     c.rect(0, 0, PAGE_W, PAGE_H, stroke=0, fill=1)
+    # Subtle left accent stripe
+    c.setFillColor(NAVY)
+    c.rect(0, 0, 0.22 * inch, PAGE_H, stroke=0, fill=1)
     c.setFillColor(BLUE)
-    c.rect(0, PAGE_H - 0.14 * inch, PAGE_W, 0.14 * inch, stroke=0, fill=1)
+    c.rect(0.22 * inch, 0, 0.05 * inch, PAGE_H, stroke=0, fill=1)
 
-    c.setFillColor(EMERALD)
-    c.roundRect(MARGIN_X, PAGE_H - 0.72 * inch, 1.35 * inch, 22, 5, stroke=0, fill=1)
-    c.setFont("Helvetica-Bold", 10.5)
-    c.setFillColor(WHITE)
-    c.drawCentredString(MARGIN_X + 0.675 * inch, PAGE_H - 0.72 * inch + 6.5, "TL;DR  (1 SLIDE)")
+    sx = 0.85 * inch
+    content_w = PAGE_W - sx - 0.75 * inch
 
-    c.setFont("Helvetica-Bold", 28.0)
-    c.setFillColor(WHITE)
-    c.drawString(MARGIN_X, PAGE_H - 1.30 * inch, "Sofia ML Regression 2026 Fall")
-    c.setFont("Helvetica", 14.0)
-    c.setFillColor(SLATE_LIGHT)
-    c.drawString(
-        MARGIN_X,
-        PAGE_H - 1.64 * inch,
-        "From Linear Regression Underfitting to Two Clean Linear Models + Smart Outlier & Missing-Data Handling",
-    )
-    c.setFont("Helvetica-Bold", 11.0)
-    c.setFillColor(colors.HexColor("#93C5FD"))
-    c.drawString(
-        MARGIN_X,
-        PAGE_H - 1.94 * inch,
-        "Herman Ishengoma  |  Kaggle Team: Ishengoma_Herman",
-    )
+    c.setFont("Helvetica-Bold", 10.0)
+    c.setFillColor(BLUE)
+    c.drawString(sx, PAGE_H - 0.85 * inch, "TL;DR  —  APPROACH & RESULTS")
 
-    kpis = [
-        ("PUBLIC LB R²", "0.65061", "#1 Overall (+0.0097 vs #2)", EMERALD),
-        ("VS. BASELINE", "+0.3649", "2.28x Baseline (0.28575)", BLUE),
-        ("10-FOLD CV R²", "0.63894", "Consistent Local-to-LB Score", colors.HexColor("#8B5CF6")),
-        ("SUBMISSIONS USED", "3 / 5", "Guided by Cross-Validation", AMBER),
+    c.setFont("Helvetica-Bold", 32.0)
+    c.setFillColor(NAVY)
+    c.drawString(sx, PAGE_H - 1.38 * inch, "Sofia ML Regression 2026 Fall")
+    c.setFont("Helvetica", 13.0)
+    c.setFillColor(SLATE_MED)
+    c.drawString(sx, PAGE_H - 1.74 * inch, "Herman Ishengoma  ·  Kaggle: Ishengoma_Herman")
+
+    c.setStrokeColor(CARD_BORDER)
+    c.setLineWidth(1.0)
+    c.line(sx, PAGE_H - 2.02 * inch, sx + content_w, PAGE_H - 2.02 * inch)
+
+    # 3 clean headline numbers (minimalist, no heavy boxes)
+    metrics = [
+        ("0.65061", "Public Leaderboard R²  (#1)", EMERALD),
+        ("+0.3649", "Gain Over Baseline (0.28575)", BLUE),
+        ("0.63894", "10-Fold Cross-Validation R²", NAVY),
     ]
-    card_gap = 0.22 * inch
-    card_w = (PAGE_W - 2 * MARGIN_X - 3 * card_gap) / 4.0
-    card_y = PAGE_H - 3.30 * inch
-    card_h = 1.12 * inch
-    for idx, (lbl, val, sub, accent) in enumerate(kpis):
-        cx = MARGIN_X + idx * (card_w + card_gap)
-        _draw_card(
-            c,
-            cx,
-            card_y,
-            card_w,
-            card_h,
-            fill=SLATE_DARK,
-            stroke=accent,
-            radius=8,
-            stroke_w=1.5,
-        )
-        c.setFont("Helvetica-Bold", 9.0)
-        c.setFillColor(SLATE_LIGHT)
-        c.drawString(cx + 14, card_y + card_h - 20, lbl)
-        c.setFont("Helvetica-Bold", 24.0)
-        c.setFillColor(WHITE)
-        c.drawString(cx + 14, card_y + card_h - 50, val)
-        c.setFont("Helvetica", 9.5)
-        c.setFillColor(accent)
-        c.drawString(cx + 14, card_y + 12, sub)
+    col_span = content_w / 3.0
+    m_y = PAGE_H - 2.72 * inch
+    for idx, (big_val, caption, col) in enumerate(metrics):
+        mx = sx + idx * col_span
+        if idx > 0:
+            c.setStrokeColor(CARD_BORDER)
+            c.setLineWidth(0.8)
+            c.line(mx - 0.22 * inch, m_y - 0.22 * inch, mx - 0.22 * inch, m_y + 0.44 * inch)
+        c.setFont("Helvetica-Bold", 34.0)
+        c.setFillColor(col)
+        c.drawString(mx, m_y, big_val)
+        c.setFont("Helvetica", 10.5)
+        c.setFillColor(SLATE_MED)
+        c.drawString(mx, m_y - 0.26 * inch, caption)
 
-    main_y = 0.68 * inch
-    main_h = 3.25 * inch
-    _draw_card(
+    c.setStrokeColor(CARD_BORDER)
+    c.setLineWidth(1.0)
+    c.line(sx, PAGE_H - 3.28 * inch, sx + content_w, PAGE_H - 3.28 * inch)
+
+    c.setFont("Helvetica-Bold", 12.5)
+    c.setFillColor(NAVY)
+    c.drawString(sx, PAGE_H - 3.72 * inch, "Main Idea")
+
+    tldr_simple = [
+        (
+            "Two Linear Models:",
+            "Polynomial + LASSO analysis revealed the data splits cleanly at x17 + x11 >= 0 into two separate linear equations (jumping R² from 0.27 to 0.60+).",
+        ),
+        (
+            "Outlier-Safe Fitting:",
+            "About 12.7% of rows have large negative outliers (-4·x11² + 4.4·ln(|x6|+0.5)). We fit both lines on clean points only, then add the expected outlier shift.",
+        ),
+        (
+            "Smart Missing Values:",
+            "For the ~10% of rows with blanks, we blend both lines using normal probabilities when x11 or x17 is missing and use the true mean of x11² (31.3) instead of 0.",
+        ),
+    ]
+    _draw_bullets(
         c,
-        MARGIN_X,
-        main_y,
-        PAGE_W - 2 * MARGIN_X,
-        main_h,
-        fill=colors.HexColor("#172554"),
-        stroke=colors.HexColor("#3B82F6"),
-        radius=10,
-        stroke_w=1.0,
+        tldr_simple,
+        sx,
+        PAGE_H - 4.14 * inch,
+        content_w,
+        size=11.5,
+        leading=17.0,
+        gap=14.0,
+        bullet_color=BLUE,
     )
-    c.setFont("Helvetica-Bold", 13.5)
-    c.setFillColor(WHITE)
-    c.drawString(MARGIN_X + 20, main_y + main_h - 28, "Main Idea & Results in Brief")
 
-    tldr_items = [
-        (
-            "1. Why One Linear Model Underfits (0.27 R²):",
-            "Polynomial Regression + LASSO feature selection revealed that x17 and x11 multiply almost every other feature. Splitting the data at x17 + x11 >= 0 into two separate Linear Regressions immediately jumped R² from 0.27 to 0.60+.",
-        ),
-        (
-            "2. Handling Huge Outliers (~12.7% of Rows):",
-            "Linear regression is sensitive to outliers. Plotting prediction errors showed ~87.3% of rows sit tightly on the two lines (error ±0.7), while ~12.7% drop along -4·x11² + 4.4·ln(|x6|+0.5). Because classifiers get AUROC ≈ 0.50 on who is an outlier, we fit the lines on clean points only and add the expected outlier shift (0.127 × curve).",
-        ),
-        (
-            "3. Smart Missing-Data Handling (~10% of Rows):",
-            "When x11 or x17 is missing, instead of guessing one group or filling x11² with 0, we blend both lines using normal probabilities and plug in the true average of x11² (31.3). Result: 0.6389 CV -> 0.65061 Public LB (#1).",
-        ),
-        (
-            "4. Reproducible Code:",
-            f"Clean, modular Python repository with unit tests -> {REPO_URL}",
-        ),
-    ]
-    cy = main_y + main_h - 56
-    for lead, body in tldr_items:
-        c.setFillColor(EMERALD)
-        c.circle(MARGIN_X + 24, cy + 3.5, 3.0, stroke=0, fill=1)
-        c.setFont("Helvetica-Bold", 10.5)
-        c.setFillColor(colors.HexColor("#93C5FD"))
-        c.drawString(MARGIN_X + 34, cy, lead)
-        cy = _draw_wrapped_text(
-            c,
-            body,
-            MARGIN_X + 34,
-            cy - 14.5,
-            PAGE_W - 2 * MARGIN_X - 54,
-            font="Helvetica",
-            size=10.3,
-            leading=14.0,
-            color=colors.HexColor("#E2E8F0"),
-        )
-        cy -= 6.5
-
-    c.linkURL(
-        REPO_URL, (MARGIN_X + 34, main_y + 10, PAGE_W - MARGIN_X - 20, main_y + 38), relative=0
-    )
-    c.setFont("Helvetica", 8.5)
+    c.setStrokeColor(CARD_BORDER)
+    c.setLineWidth(0.75)
+    c.line(sx, 0.72 * inch, sx + content_w, 0.72 * inch)
+    c.setFont("Helvetica-Bold", 9.5)
+    c.setFillColor(BLUE)
+    c.drawString(sx, 0.42 * inch, f"Code & Slides:  {REPO_URL}")
+    uw1 = c.stringWidth(f"Code & Slides:  {REPO_URL}", "Helvetica-Bold", 9.5)
+    c.linkURL(REPO_URL, (sx, 0.36 * inch, sx + uw1, 0.56 * inch), relative=0)
+    c.setFont("Helvetica", 9.0)
     c.setFillColor(SLATE_LIGHT)
-    c.drawRightString(PAGE_W - MARGIN_X, 0.22 * inch, f"Slide 1 / {total_slides}")
+    c.drawRightString(sx + content_w, 0.42 * inch, f"Slide 1 / {total_slides}")
     c.showPage()
 
     # =========================================================================
@@ -495,7 +464,7 @@ def build_deck(paths: ProjectPaths) -> Path:
         ),
         (
             "Validation Plan (Lecture 2):",
-            "Because train and test come from the same distribution, 10-Fold Cross-Validation optimizing R² reliably tracks Kaggle performance without wasting our 5/day submissions.",
+            "Because train and test come from the same distribution, 10-Fold Cross-Validation optimizing R² reliably tracks out-of-sample performance.",
         ),
     ]
     _draw_bullets(
@@ -774,35 +743,35 @@ def build_deck(paths: ProjectPaths) -> Path:
     c.showPage()
 
     # =========================================================================
-    # SLIDE 7: Managing the 5/Day Submission Limit & Overfitting Lesson
+    # SLIDE 7: Validation & Overfitting Lesson
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "Submission Strategy (Max 5/Day) & A Real Overfitting Lesson",
-        "Validation & Submissions",
+        "Model Evaluation & A Real Overfitting Lesson (Lecture 3)",
+        "Validation & Final Selection",
         7,
         total_slides,
     )
 
-    sub_headers = ["Sub #", "What We Tested", "10-Fold CV R²", "Public LB R²", "Final Decision"]
-    sub_widths = [0.75 * inch, 5.55 * inch, 1.35 * inch, 1.45 * inch, 3.13 * inch]
+    sub_headers = ["Model", "Approach Tested", "10-Fold CV R²", "Public LB R²", "Final Selection"]
+    sub_widths = [0.85 * inch, 5.45 * inch, 1.35 * inch, 1.45 * inch, 3.13 * inch]
     sub_rows = [
         [
-            "Sub 1",
+            "Model 1",
             "Clean Two-Line Model (RANSAC + OLS) + constant p = 12.7% outlier shift",
             "0.63894",
             "0.65061 (#1)",
             "SELECTED (1/2) — Primary",
         ],
         [
-            "Sub 2",
-            "Tried predicting outlier chance using |x0| (looked good in CV!)",
+            "Model 2",
+            "Tried predicting outlier chance using |x0| (looked higher in CV)",
             "0.64210",
             "0.63970",
             "Rejected — overfit training noise",
         ],
         [
-            "Sub 3",
+            "Model 3",
             "Clean Two-Line Model refined via iterative weighting (EM, p = 12.74%)",
             "0.63894",
             "0.65040",
@@ -815,7 +784,7 @@ def build_deck(paths: ProjectPaths) -> Path:
     c.drawString(
         MARGIN_X + 10,
         5.96 * inch,
-        "All 3 Kaggle Submissions (2 Daily Slots Kept Unused; Team Name: Ishengoma_Herman)",
+        "Comparing Final Candidates on Cross-Validation vs. Kaggle Public Leaderboard",
     )
     _draw_table(
         c,
@@ -843,12 +812,12 @@ def build_deck(paths: ProjectPaths) -> Path:
                 "When we checked all 20 features against the ~250 outliers, |x0| had a slight correlation (AUROC = 0.57) and nudged CV up from 0.6389 to 0.6421.",
             ),
             (
-                "What Happened on Kaggle:",
-                "We spent Sub #2 to test this hypothesis cleanly on the unseen Public test set — the score dropped by -0.0109 (from 0.65061 down to 0.63970).",
+                "What Happened on Test Data:",
+                "Testing Model 2 on the unseen Public test set dropped the score by -0.0109 (from 0.65061 down to 0.63970).",
             ),
             (
                 "Lesson Learned:",
-                "Scanning 20 features on rare outliers easily picks up random chance (high variance / overfitting). Dropping |x0| kept our model simpler and stronger!",
+                "Scanning 20 features on rare outliers easily picks up random chance (high variance / overfitting). Dropping |x0| kept the model simpler and stronger.",
             ),
         ],
         MARGIN_X + 16,
@@ -864,21 +833,21 @@ def build_deck(paths: ProjectPaths) -> Path:
     _draw_card(c, rx2, 0.65 * inch, card_w2, 2.95 * inch)
     c.setFont("Helvetica-Bold", 12.0)
     c.setFillColor(EMERALD)
-    c.drawString(rx2 + 18, 3.34 * inch, "Protecting Our Private Leaderboard Score")
+    c.drawString(rx2 + 18, 3.34 * inch, "Why We Chose Simpler Models for Private LB")
     _draw_bullets(
         c,
         [
             (
-                "Current Standing:",
-                "#1 on Public LB at 0.65061 (+0.0097 ahead of #2 at 0.64091; +0.3649 above Baseline at 0.28575).",
+                "Strong Generalization:",
+                "Public LB sits at 0.65061 (+0.3649 above the 0.28575 Baseline), closely aligned with our 0.63894 CV.",
             ),
             (
-                "No Leaderboard Probing:",
-                "All model choices came from EDA and 10-fold CV — we never chased Public LB noise.",
+                "Low-Variance Design:",
+                "Every modeling choice came from EDA and 10-fold CV rather than chasing noise on the Public test split.",
             ),
             (
                 "Final 2/2 Selections:",
-                "Selected Sub 1 (0.65061) and Sub 3 (0.65040) — our two simplest, lowest-variance models — so performance holds steady on the 52% Private test set.",
+                "Selected Model 1 (0.65061) and Model 3 (0.65040) — our two simplest, most stable models — for reliable performance on the 52% Private test set.",
             ),
         ],
         rx2 + 16,
