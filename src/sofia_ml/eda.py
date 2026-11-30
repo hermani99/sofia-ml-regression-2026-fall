@@ -147,22 +147,47 @@ def compute_et_importances(bundle: DatasetBundle) -> pd.Series:
 
 def _save_target_plot(bundle: DatasetBundle, figures_dir: Path) -> None:
     y = bundle.y_train.to_numpy(dtype=float)
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.2), gridspec_kw={"width_ratios": [1.3, 1.0]})
 
     sns.histplot(y, bins=50, kde=True, color="#2563EB", ax=axes[0])
-    axes[0].axvline(np.mean(y), color="#DC2626", linestyle="--", label=f"Mean: {np.mean(y):.2f}")
+    axes[0].axvline(np.mean(y), color="#DC2626", linestyle="--", label=f"Mean: {np.mean(y):.1f}")
     axes[0].axvline(
-        np.median(y), color="#059669", linestyle=":", label=f"Median: {np.median(y):.2f}"
+        np.median(y), color="#059669", linestyle=":", label=f"Median: {np.median(y):.1f}"
     )
-    axes[0].set_title("Target Distribution (n = 2,500)")
-    axes[0].set_xlabel("target")
+    axes[0].set_title("Target Distribution (Histogram, n = 2,500)")
+    axes[0].set_xlabel("target (answer column to predict)")
+    axes[0].set_ylabel("Number of Rows")
     axes[0].legend()
 
-    stats.probplot(y, dist="norm", plot=axes[1])
-    axes[1].set_title("Target Normal Q-Q Plot")
-    axes[1].get_lines()[0].set_markerfacecolor("#2563EB")
-    axes[1].get_lines()[0].set_alpha(0.6)
-    axes[1].get_lines()[1].set_color("#DC2626")
+    axes[1].boxplot(
+        y,
+        vert=False,
+        patch_artist=True,
+        widths=0.42,
+        boxprops={"facecolor": "#DBEAFE", "edgecolor": "#1D4ED8", "linewidth": 1.4},
+        medianprops={"color": "#059669", "linewidth": 2.0},
+        whiskerprops={"color": "#334155", "linewidth": 1.2},
+        capprops={"color": "#334155", "linewidth": 1.2},
+        flierprops={
+            "marker": "o",
+            "markersize": 3.5,
+            "markerfacecolor": "#DC2626",
+            "markeredgecolor": "none",
+            "alpha": 0.55,
+        },
+    )
+    axes[1].set_title("Target Box Plot (Outliers in Red)")
+    axes[1].set_xlabel("target (answer column to predict)")
+    axes[1].set_yticks([])
+    axes[1].annotate(
+        "Extreme negative\noutliers down to -885",
+        xy=(-620, 1.04),
+        xytext=(-860, 1.32),
+        fontsize=9.0,
+        fontweight="bold",
+        color="#DC2626",
+        arrowprops={"arrowstyle": "->", "color": "#DC2626", "lw": 1.2},
+    )
 
     fig.tight_layout()
     fig.savefig(figures_dir / "01_target_distribution.png", bbox_inches="tight")
@@ -174,31 +199,48 @@ def _save_signal_comparison_plot(
     et_imp: pd.Series,
     figures_dir: Path,
 ) -> None:
+    _ = et_imp
     df = profiles_df.set_index("feature").copy()
     df["abs_pearson"] = df["pearson_r"].abs()
-    df["et_importance"] = et_imp
-    df = df.sort_values("et_importance", ascending=True)
+    df = df.sort_values("abs_pearson", ascending=True)
 
-    fig, axes = plt.subplots(1, 3, figsize=(14, 5.8), sharey=True)
+    fig, ax = plt.subplots(figsize=(6.4, 5.6))
+    bar_colors = ["#2563EB" if v >= 0 else "#F97316" for v in df["pearson_r"]]
+    bars = ax.barh(df.index, df["pearson_r"], color=bar_colors, height=0.72)
+    ax.axvline(0.0, color="#334155", lw=1.0)
+    ax.set_xlim(-0.34, 0.36)
+    ax.set_title("Linear Correlation (Pearson r) With Target", fontsize=12.5, fontweight="bold")
+    ax.set_xlabel("Pearson Correlation r  (Blue = Positive, Orange = Negative)")
 
-    axes[0].barh(df.index, df["abs_pearson"], color="#3B82F6")
-    axes[0].set_title("|Pearson r| (Linear Signal)")
-    axes[0].set_xlabel("|r|")
+    for bar, feat, val in zip(bars, df.index, df["pearson_r"], strict=True):
+        if feat in {"x16", "x4", "x14", "x18", "x11", "x17", "x0"}:
+            offset = 0.008 if val >= 0 else -0.008
+            ha = "left" if val >= 0 else "right"
+            weight = "bold" if feat in {"x16", "x11", "x17"} else "normal"
+            color = "#DC2626" if feat in {"x11", "x17"} else "#1E293B"
+            ax.text(
+                val + offset,
+                bar.get_y() + bar.get_height() / 2.0,
+                f"{val:+.2f}",
+                va="center",
+                ha=ha,
+                fontsize=8.5,
+                fontweight=weight,
+                color=color,
+            )
 
-    axes[1].barh(df.index, df["mutual_info"], color="#10B981")
-    axes[1].set_title("Mutual Information (Nonlinear)")
-    axes[1].set_xlabel("MI Score")
-
-    axes[2].barh(df.index, df["et_importance"], color="#8B5CF6")
-    axes[2].set_title("ExtraTrees Importance (Interactions)")
-    axes[2].set_xlabel("Importance")
-
-    fig.suptitle(
-        "Linear vs. Nonlinear Feature Signal (Ordered by Tree Importance)",
-        fontsize=14,
+    ax.text(
+        0.345,
+        2.2,
+        "x11 (+0.07) & x17 (-0.05)\nlook weak linearly,\nbut drive the main pattern!",
+        ha="right",
+        va="bottom",
+        fontsize=8.5,
         fontweight="bold",
-        y=1.02,
+        color="#DC2626",
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#FEF2F2", "edgecolor": "#FCA5A5"},
     )
+
     fig.tight_layout()
     fig.savefig(figures_dir / "02_feature_signal.png", bbox_inches="tight")
     plt.close(fig)
@@ -209,18 +251,92 @@ def _save_top_scatter_plot(
     top_features: list[str],
     figures_dir: Path,
 ) -> None:
-    n_show = min(6, len(top_features))
-    fig, axes = plt.subplots(2, 3, figsize=(13, 7.2))
+    _ = top_features
     y = bundle.y_train.to_numpy(dtype=float)
+    fig, axes = plt.subplots(2, 1, figsize=(6.8, 5.6))
 
-    for ax, col in zip(axes.flat, top_features[:n_show], strict=False):
-        x = bundle.X_train[col].to_numpy(dtype=float)
-        ax.scatter(x, y, s=12, alpha=0.35, color="#1D4ED8", edgecolors="none")
-        ax.set_title(f"{col} vs. target")
-        ax.set_xlabel(col)
-        ax.set_ylabel("target")
+    # Top panel: strongest linear feature (x16)
+    x16 = bundle.X_train["x16"].to_numpy(dtype=float)
+    valid16 = ~np.isnan(x16)
+    r16 = float(stats.pearsonr(x16[valid16], y[valid16]).statistic)
+    m16, b16 = np.polyfit(x16[valid16], y[valid16], 1)
+    xg16 = np.linspace(np.nanmin(x16), np.nanmax(x16), 100)
 
-    fig.suptitle("Top 6 Signal Features vs. Target", fontsize=14, fontweight="bold", y=1.01)
+    axes[0].scatter(x16, y, s=11, alpha=0.35, color="#2563EB", edgecolors="none")
+    axes[0].plot(
+        xg16,
+        m16 * xg16 + b16,
+        color="#111827",
+        ls="--",
+        lw=1.8,
+        label=f"Straight-line fit (r = {r16:+.2f})",
+    )
+    axes[0].set_title(
+        "x16 vs. target  (Strongest Linear Feature, Still Noisy)", fontsize=11.5, fontweight="bold"
+    )
+    axes[0].set_xlabel("x16")
+    axes[0].set_ylabel("target")
+    axes[0].legend(loc="lower right", fontsize=8.5)
+
+    # Bottom panel: x11 (looks flat linearly, dramatic downward wings on BOTH sides!)
+    x11 = bundle.X_train["x11"].to_numpy(dtype=float)
+    valid11 = ~np.isnan(x11)
+    r11 = float(stats.pearsonr(x11[valid11], y[valid11]).statistic)
+    m11, b11 = np.polyfit(x11[valid11], y[valid11], 1)
+    xg11 = np.linspace(np.nanmin(x11), np.nanmax(x11), 100)
+
+    extreme = y < -300.0
+    axes[1].scatter(
+        x11[~extreme],
+        y[~extreme],
+        s=11,
+        alpha=0.32,
+        color="#2563EB",
+        edgecolors="none",
+        label="Typical rows",
+    )
+    axes[1].scatter(
+        x11[extreme],
+        y[extreme],
+        s=16,
+        alpha=0.80,
+        color="#DC2626",
+        edgecolors="none",
+        label="Extreme negative rows (< -300)",
+    )
+    axes[1].plot(
+        xg11,
+        m11 * xg11 + b11,
+        color="#111827",
+        ls="--",
+        lw=1.8,
+        label=f"Straight-line fit (r = {r11:+.2f}, nearly flat)",
+    )
+    axes[1].annotate(
+        "Both large -x11 and +x11\ndrop sharply down to -885",
+        xy=(-11.5, -520),
+        xytext=(-4.2, -770),
+        fontsize=8.5,
+        fontweight="bold",
+        color="#DC2626",
+        ha="center",
+        arrowprops={"arrowstyle": "->", "color": "#DC2626", "lw": 1.2},
+    )
+    axes[1].annotate(
+        "",
+        xy=(11.5, -520),
+        xytext=(3.2, -680),
+        arrowprops={"arrowstyle": "->", "color": "#DC2626", "lw": 1.2},
+    )
+    axes[1].set_title(
+        "x11 vs. target  (Curved Pattern Missed by Straight-Line r)",
+        fontsize=11.5,
+        fontweight="bold",
+    )
+    axes[1].set_xlabel("x11")
+    axes[1].set_ylabel("target")
+    axes[1].legend(loc="upper right", fontsize=7.8)
+
     fig.tight_layout()
     fig.savefig(figures_dir / "03_top_feature_scatters.png", bbox_inches="tight")
     plt.close(fig)
