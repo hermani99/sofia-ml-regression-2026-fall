@@ -495,27 +495,27 @@ def build_deck(paths: ProjectPaths) -> Path:
 
     tldr_simple = [
         (
-            "Two Linear Models:",
-            "Polynomial + LASSO analysis revealed the data splits cleanly at x17 + x11 >= 0 into two separate linear equations (jumping R² from 0.27 to 0.60+).",
+            "Two linear models (+0.336 CV R²):",
+            "Instead of one line (0.267), we split the dataset into two halves using x17 + x11 < 0 and x17 + x11 >= 0, fit a separate linear regression on each half, and check each test row's x17 + x11 value to pick the matching equation (0.267 -> 0.603).",
         ),
         (
-            "Outlier-Safe Fitting:",
-            "About 12.7% of rows have large negative outliers (-4·x11² + 4.4·ln(|x6|+0.5)). We fit both lines on clean points only, then add the expected outlier shift.",
+            "Outlier-safe fitting (+0.033 CV R²):",
+            "We first train both lines on only the ~87% clean rows so extreme outliers don't pull them off-track, then train on the ~13% outlier rows to learn their shift (Δ = -4·x11² + 4.4·ln(|x6|+0.5)), and add 0.127 × Δ to predictions (0.603 -> 0.635).",
         ),
         (
-            "Smart Missing Values:",
-            "For the ~10% of rows with blanks, we blend both lines using normal probabilities when x11 or x17 is missing and use the true mean of x11² (31.3) instead of 0.",
+            "Smart missing values (+0.004 CV R²):",
+            "For the ~10% of rows with blanks, regular columns are filled with their training mean (~0). Three columns need special care: when x11 or x6 is blank, we plug in the actual training averages of x11² (31.3) and ln(|x6|+0.5) (2.14) instead of 0; and when x11 or x17 is blank — the two columns that decide which half a row belongs to — we estimate the chance it falls in each half and take a weighted average of both linear models (0.635 -> 0.639).",
         ),
     ]
     _draw_bullets(
         c,
         tldr_simple,
         sx,
-        PAGE_H - 4.14 * inch,
+        PAGE_H - 4.06 * inch,
         content_w,
-        size=11.5,
-        leading=17.0,
-        gap=14.0,
+        size=10.6,
+        leading=15.4,
+        gap=12.0,
         bullet_color=BLUE,
     )
 
