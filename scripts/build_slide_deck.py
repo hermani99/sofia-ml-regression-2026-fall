@@ -210,7 +210,11 @@ def _draw_slide_chrome(
     c.setFillColor(WHITE)
     c.drawString(MARGIN_X + 8, PAGE_H - 0.34 * inch + 4.5, section_tag.upper())
 
-    c.setFont("Helvetica-Bold", 20.5)
+    max_title_w = PAGE_W - 2 * MARGIN_X
+    title_size = 19.5
+    while title_size > 14.5 and c.stringWidth(title, "Helvetica-Bold", title_size) > max_title_w:
+        title_size -= 0.5
+    c.setFont("Helvetica-Bold", title_size)
     c.setFillColor(WHITE)
     c.drawString(MARGIN_X, PAGE_H - 0.74 * inch, title)
 
@@ -425,11 +429,122 @@ def _draw_inline_bold_wrapped(
         )
 
 
+def _draw_numbered_cues(
+    c: canvas.Canvas,
+    items: list[tuple[str, str]],
+    x: float,
+    y: float,
+    max_width: float,
+    *,
+    size: float = 9.5,
+    leading: float = 13.4,
+    gap: float = 8.0,
+    badge_color: colors.Color = BLUE,
+) -> float:
+    """Draw short numbered cue items (1, 2, 3...) for effortless zero-notes delivery."""
+    curr_y = y
+    indent = 22.0
+    for idx, (lead, body) in enumerate(items, start=1):
+        # Circular numbered badge
+        c.saveState()
+        c.setFillColor(badge_color)
+        c.circle(x + 7.5, curr_y + 3.2, 7.2, stroke=0, fill=1)
+        c.setFont("Helvetica-Bold", 8.2)
+        c.setFillColor(WHITE)
+        c.drawCentredString(x + 7.5, curr_y + 0.5, str(idx))
+        c.restoreState()
+
+        if lead:
+            lead_w = c.stringWidth(lead + " ", "Helvetica-Bold", size)
+            if lead_w < max_width * 0.65:
+                c.setFont("Helvetica-Bold", size)
+                c.setFillColor(NAVY)
+                c.drawString(x + indent, curr_y, lead)
+                words = body.split()
+                first_line = ""
+                rest_words: list[str] = []
+                avail_first = max_width - indent - lead_w
+                for w_idx, w in enumerate(words):
+                    trial = f"{first_line} {w}".strip()
+                    if c.stringWidth(trial, "Helvetica", size) <= avail_first:
+                        first_line = trial
+                    else:
+                        rest_words = words[w_idx:]
+                        break
+                c.setFont("Helvetica", size)
+                c.setFillColor(SLATE_DARK)
+                c.drawString(x + indent + lead_w, curr_y, first_line)
+                curr_y -= leading
+                if rest_words:
+                    curr_y = _draw_wrapped_text(
+                        c,
+                        " ".join(rest_words),
+                        x + indent,
+                        curr_y,
+                        max_width - indent,
+                        font="Helvetica",
+                        size=size,
+                        leading=leading,
+                        color=SLATE_DARK,
+                    )
+            else:
+                curr_y = _draw_wrapped_text(
+                    c,
+                    f"{lead} {body}",
+                    x + indent,
+                    curr_y,
+                    max_width - indent,
+                    font="Helvetica",
+                    size=size,
+                    leading=leading,
+                    color=SLATE_DARK,
+                )
+        else:
+            curr_y = _draw_wrapped_text(
+                c,
+                body,
+                x + indent,
+                curr_y,
+                max_width - indent,
+                font="Helvetica",
+                size=size,
+                leading=leading,
+                color=SLATE_DARK,
+            )
+        curr_y -= gap
+    return curr_y
+
+
+def _draw_arrow_right(
+    c: canvas.Canvas,
+    x1: float,
+    x2: float,
+    y: float,
+    *,
+    color: colors.Color = SLATE_MED,
+    lw: float = 2.0,
+) -> None:
+    """Draw a crisp horizontal arrow pointing right from x1 to x2 at height y."""
+    c.saveState()
+    c.setStrokeColor(color)
+    c.setFillColor(color)
+    c.setLineWidth(lw)
+    head = 7.5
+    c.line(x1, y, x2 - head, y)
+    path = c.beginPath()
+    path.moveTo(x2, y)
+    path.lineTo(x2 - head, y + 4.5)
+    path.lineTo(x2 - head, y - 4.5)
+    path.close()
+    c.drawPath(path, stroke=0, fill=1)
+    c.restoreState()
+
+
 def build_deck(paths: ProjectPaths) -> Path:
-    """Build the clear, course-aligned 9-slide PDF deck and return its path."""
+    """Build the clear, Assertion-Evidence 10-slide PDF deck and return its path."""
     paths.ensure_output_dirs()
     out_pdf = paths.slides_dir / "approach.pdf"
-    total_slides = 9
+    total_slides = 10
 
     c = canvas.Canvas(str(out_pdf), pagesize=(PAGE_W, PAGE_H))
     c.setTitle("Sofia ML Regression 2026 Fall - Approach & Results (Herman Ishengoma)")
@@ -537,8 +652,8 @@ def build_deck(paths: ProjectPaths) -> Path:
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "EDA (1/2): Data Quality, Outliers & Validation Setup",
-        "Exploratory Data Analysis",
+        "Training and test data follow the same pattern, with extreme outliers down to -885.",
+        "Exploratory Data Analysis (1/2)",
         2,
         total_slides,
     )
@@ -625,8 +740,8 @@ def build_deck(paths: ProjectPaths) -> Path:
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "EDA (2/2): Why a Straight Line Isn't Enough",
-        "Exploratory Data Analysis",
+        "Every single column has weak linear correlation (max r = 0.28), so one straight line isn't enough.",
+        "Exploratory Data Analysis (2/2)",
         3,
         total_slides,
     )
@@ -686,12 +801,12 @@ def build_deck(paths: ProjectPaths) -> Path:
     c.showPage()
 
     # =========================================================================
-    # SLIDE 4: Experiments (1/4) — Benchmarking Course Models & Finding the Clue
+    # SLIDE 4: Experiments (1/5) — Benchmarking Course Models & Finding the Clue
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "Experiments (1/4): Comparing Course Models & Finding the LASSO Clue",
-        "Experiments & Motivations",
+        "Standard models stall around 0.51 R², while LASSO points to x17 and x11.",
+        "Experiments (1/5)",
         4,
         total_slides,
     )
@@ -703,7 +818,7 @@ def build_deck(paths: ProjectPaths) -> Path:
     rows = [
         ["Weighted k-NN (k=25)", "Lecture 6 (Non-parametric)", "0.2602", "98.91"],
         ["Ridge Linear Regression (L2)", "Lecture 7 (Linear / MAP)", "0.2675", "98.43"],
-        ["Cubic Splines + Ridge", "1D nonlinear curves only", "0.2945", "96.59"],
+        ["1D Curves + Ridge", "Single-column curves only", "0.2945", "96.59"],
         ["LightGBM / XGBoost", "Tree ensembles", "0.4256", "87.16"],
         ["Degree-2 Polynomial + Ridge", "Lecture 7 (Poly Regression)", "0.4410", "85.98"],
         ["CatBoost (depth=6)", "Tree ensemble", "0.4526", "85.08"],
@@ -734,44 +849,45 @@ def build_deck(paths: ProjectPaths) -> Path:
     _draw_card(c, rx, 0.65 * inch, rw, PAGE_H - 1.82 * inch)
     c.setFont("Helvetica-Bold", 13.0)
     c.setFillColor(NAVY)
-    c.drawString(rx + 18, PAGE_H - 1.44 * inch, "What Each Experiment Taught Us")
+    c.drawString(rx + 18, PAGE_H - 1.44 * inch, "4 Quick Takeaways")
 
-    exp1_bullets = [
+    exp1_cues = [
         (
-            "k-NN (Lecture 6) -> 0.260:",
-            "Tuning k showed classic Bias-Variance tradeoff (k=5 overfit at 0.205; k=25 peaked at 0.260; k=40 underfit at 0.249). With 20 features, neighbors are too far apart.",
+            "k-NN (0.260, Lec 6):",
+            "With 20 columns, nearest neighbors are too far apart (k=5 overfit, k=25 peaked, k=40 underfit).",
         ),
         (
-            "Linear / Ridge (Lecture 7) -> 0.268:",
-            "Matched the ~0.286 Kaggle Baseline — confirming one linear equation severely underfits (high bias, Lecture 3).",
+            "One Straight Line (0.268, Lec 7):",
+            "Matches the Kaggle Baseline — proving one linear equation severely underfits.",
         ),
         (
-            "Black-Box Models Plateau (~0.51):",
-            "Even averaging our 5 best raw models stalled at 0.510 R². Throwing bigger off-the-shelf models at raw columns wasn't enough — we needed to inspect what the data was actually doing.",
+            "Black-Box Models Stall (~0.51):",
+            "Even averaging our top 5 raw models plateaued at 0.51 — we had to inspect the data itself.",
         ),
         (
-            "The Clue — Polynomial + LASSO (Lec 7) -> 0.468:",
-            "Adding pairwise products jumped R² by +0.20! Out of 190 pairs, LASSO's top products were almost all x17 and x11 multiplying other columns (x0·x17, x13·x17, x17·x19, x0·x11, x11·x19) with matching signs — hinting that x17 & x11 act like a switch on every feature!",
+            "The LASSO Clue (0.468, Lec 7):",
+            "Almost every top product LASSO kept multiplied other columns by x17 or x11 (x0·x17, x13·x17, x17·x19, x0·x11) — hinting they act like a switch!",
         ),
     ]
-    _draw_bullets(
+    _draw_numbered_cues(
         c,
-        exp1_bullets,
+        exp1_cues,
         rx + 16,
-        PAGE_H - 1.74 * inch,
+        PAGE_H - 1.82 * inch,
         rw - 32,
-        size=9.5,
-        leading=13.3,
-        gap=8.5,
+        size=9.7,
+        leading=14.0,
+        gap=14.0,
+        badge_color=BLUE,
     )
     c.showPage()
 
     # =========================================================================
-    # SLIDE 5: Experiments (2/4) — Testing Candidate Splits & Two Linear Halves
+    # SLIDE 5: Experiments (2/5) — Testing Candidate Splits & Two Linear Halves
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "Experiments (2/4): Testing Split Rules & Discovering Two Linear Halves",
+        "Splitting the data in half at x17 + x11 >= 0 jumps R² from 0.27 to 0.603.",
         "Key Breakthrough (1/2)",
         5,
         total_slides,
@@ -811,46 +927,56 @@ def build_deck(paths: ProjectPaths) -> Path:
     _draw_card(c, MARGIN_X, card_y5, left_w5, card_h5, stroke=EMERALD, stroke_w=1.2)
     c.setFont("Helvetica-Bold", 11.2)
     c.setFillColor(EMERALD)
-    c.drawString(
-        MARGIN_X + 14,
-        card_y5 + card_h5 - 22,
-        "Why We Tested a 2-Half Split & How 10-Fold CV Found x17 + x11 >= 0",
-    )
-    _draw_wrapped_text(
+    c.drawString(MARGIN_X + 14, card_y5 + card_h5 - 22, "How We Found x17 + x11 >= 0")
+    _draw_numbered_cues(
         c,
-        "Because LASSO showed x17 and x11 changing almost every column's slope (and smooth Degree-2 multiplication capped at 0.468), we hypothesized a sharp if/else switch (a piecewise-linear model). Testing candidate splits of x17 and x11 in 10-fold CV showed a sharp peak right at x17 + x11 >= 0 (0.603 R²) — beating every raw black-box model!",
+        [
+            ("Clue:", "LASSO showed x17 and x11 changing almost every column's slope."),
+            ("Test:", "We tested candidate if/else splits on x17 and x11 using 10-fold CV."),
+            (
+                "Result:",
+                "x17 + x11 >= 0 spiked to 0.603 R² — beating every raw black-box model.",
+            ),
+        ],
         MARGIN_X + 14,
-        card_y5 + card_h5 - 42,
+        card_y5 + card_h5 - 46,
         left_w5 - 28,
-        size=9.55,
-        leading=13.5,
+        size=9.5,
+        leading=13.2,
+        gap=8.5,
+        badge_color=EMERALD,
     )
 
     _draw_card(c, right_x5, card_y5, right_w5, card_h5, stroke=BLUE, stroke_w=1.2)
     c.setFont("Helvetica-Bold", 11.2)
     c.setFillColor(BLUE)
-    c.drawString(
-        right_x5 + 14,
-        card_y5 + card_h5 - 22,
-        "What 'Splitting Into 2 Halves' Does (Explaining the Right Graph)",
-    )
-    _draw_wrapped_text(
+    c.drawString(right_x5 + 14, card_y5 + card_h5 - 22, "What Splitting in Half Does")
+    _draw_numbered_cues(
         c,
-        "We divide rows into Half A (x17 + x11 < 0, ~50% of rows) and Half B (x17 + x11 >= 0, ~50%) and train a separate Linear Regression on each half. The blue vs. orange bars compare each column's slope in Half A vs. Half B: slopes literally flip sign (e.g. x0: -3.1 vs +2.9), explaining why 1 line cancelled them out (0.27 R²).",
+        [
+            ("Divide:", "Split rows into Half A (x17+x11 < 0) and Half B (>= 0), ~50% each."),
+            ("Fit:", "Train a separate Linear Regression on Half A and on Half B."),
+            (
+                "Proof:",
+                "Blue vs. orange slopes flip sign (e.g. x0: -3.1 vs +2.9) — 1 line cancelled both.",
+            ),
+        ],
         right_x5 + 14,
-        card_y5 + card_h5 - 42,
+        card_y5 + card_h5 - 46,
         right_w5 - 28,
-        size=9.55,
-        leading=13.5,
+        size=9.5,
+        leading=13.2,
+        gap=8.5,
+        badge_color=BLUE,
     )
     c.showPage()
 
     # =========================================================================
-    # SLIDE 6: Experiments (3/4) — Error Analysis & Outlier Pattern Discovery
+    # SLIDE 6: Experiments (3/5) — Error Analysis & Outlier Pattern Discovery
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "Experiments (3/4): Error Analysis & Discovering the Outlier Curve",
+        "After splitting, 87% of rows fit nearly exactly while 13% drop along one curve.",
         "Key Breakthrough (2/2)",
         6,
         total_slides,
@@ -889,52 +1015,383 @@ def build_deck(paths: ProjectPaths) -> Path:
     _draw_card(c, MARGIN_X, card_y6, half_w6, card_h6, stroke=RED, stroke_w=1.2)
     c.setFont("Helvetica-Bold", 11.2)
     c.setFillColor(RED)
-    c.drawString(
-        MARGIN_X + 14,
-        card_y6 + card_h6 - 22,
-        "Graph 1 Explained: 87.3% Exact Fit vs. 12.7% Outliers (Lecture 7)",
-    )
-    _draw_wrapped_text(
+    c.drawString(MARGIN_X + 14, card_y6 + card_h6 - 22, "Graph 1: 87% Clean vs. 13% Outliers")
+    _draw_numbered_cues(
         c,
-        "Every dot shows one row's prediction error (Actual − 2-Line Prediction) plotted against x11. 87.3% of rows (green) sit flat at error = 0 (±0.7 — nearly exact!). The other 12.7% (red) plunge down along a clean parabola (-4·x11²). Just like Lecture 7 warns, normal OLS gets pulled off-track by those -800 outliers.",
+        [
+            (
+                "What dots show:",
+                "Each dot is one row's error (Actual − 2-Line Prediction) vs. x11.",
+            ),
+            ("87.3% Clean (green):", "Sit flat at error = 0 (±0.7 — nearly exact!)."),
+            (
+                "12.7% Outliers (red):",
+                "Drop along -4·x11², pulling normal OLS off-track (Lecture 7).",
+            ),
+        ],
         MARGIN_X + 14,
-        card_y6 + card_h6 - 42,
+        card_y6 + card_h6 - 46,
         half_w6 - 28,
-        size=9.55,
-        leading=13.5,
+        size=9.5,
+        leading=13.2,
+        gap=8.5,
+        badge_color=RED,
     )
 
     _draw_card(c, right_x6, card_y6, half_w6, card_h6, stroke=EMERALD, stroke_w=1.2)
     c.setFont("Helvetica-Bold", 11.2)
     c.setFillColor(EMERALD)
     c.drawString(
-        right_x6 + 14,
-        card_y6 + card_h6 - 22,
-        "Graph 2 Explained: Leftover |x6| Curve & Noise Ceiling (Lec 3 & 8)",
+        right_x6 + 14, card_y6 + card_h6 - 22, "Graph 2: Leftover |x6| Curve & Noise Limit"
     )
-    _draw_wrapped_text(
+    _draw_numbered_cues(
         c,
-        "Taking ONLY the 12.7% red outlier rows and removing -4·x11² reveals one smooth log curve of |x6| (+4.4·ln(|x6|+0.5)). We tested classifiers to predict which rows are red vs. green — every model got 0.50 AUROC (coin flip, Lecture 8). That random 12.7% jump is irreducible noise (Lecture 3), capping max R² at ~0.64–0.66.",
+        [
+            ("Zooming in:", "Removing -4·x11² from red rows leaves +4.4·ln(|x6|+0.5) (r = 0.985)."),
+            (
+                "Unpredictable flag:",
+                "Classifiers trying to spot red vs. green got 0.50 AUROC (coin flip, Lec 8).",
+            ),
+            (
+                "Natural ceiling:",
+                "That random 12.7% jump is irreducible noise (Lec 3), capping max R² at ~0.64–0.66.",
+            ),
+        ],
         right_x6 + 14,
-        card_y6 + card_h6 - 42,
+        card_y6 + card_h6 - 46,
         half_w6 - 28,
-        size=9.55,
-        leading=13.5,
+        size=9.5,
+        leading=13.2,
+        gap=8.5,
+        badge_color=EMERALD,
     )
     c.showPage()
 
     # =========================================================================
-    # SLIDE 7: Experiments (4/4) — Final Model Design & Full Progression
+    # SLIDE 7: NEW — Visual Flowchart ("Follow One New Row in 4 Simple Steps")
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "Experiments (4/4): Final Model Formula, Missing Data & Full CV Progression",
-        "Final Model & Results",
+        "How our final model predicts any new row in 4 simple steps.",
+        "Final Model Flowchart",
         7,
         total_slides,
     )
 
-    prog_w = 6.70 * inch
+    flow_y = 2.18 * inch
+    flow_h = 3.98 * inch
+    arrow_w = 0.40 * inch
+    arrow_mid_y = flow_y + flow_h * 0.52
+
+    w1 = 2.40 * inch
+    w2 = 3.25 * inch
+    w3 = 3.05 * inch
+    w4 = PAGE_W - 2 * MARGIN_X - w1 - w2 - w3 - 3 * arrow_w
+
+    x1 = MARGIN_X
+    x2 = x1 + w1 + arrow_w
+    x3 = x2 + w2 + arrow_w
+    x4 = x3 + w3 + arrow_w
+
+    def _draw_step_header(
+        bx: float, bw: float, step_lbl: str, step_title: str, col: colors.Color
+    ) -> None:
+        c.saveState()
+        c.setFillColor(col)
+        c.roundRect(bx + 12, flow_y + flow_h - 32, 54, 18, 4, stroke=0, fill=1)
+        c.setFont("Helvetica-Bold", 8.5)
+        c.setFillColor(WHITE)
+        c.drawCentredString(bx + 39, flow_y + flow_h - 26, step_lbl)
+        c.setFont("Helvetica-Bold", 11.8)
+        c.setFillColor(NAVY)
+        c.drawString(bx + 12, flow_y + flow_h - 54, step_title)
+        c.setStrokeColor(CARD_BORDER)
+        c.setLineWidth(0.8)
+        c.line(bx + 12, flow_y + flow_h - 64, bx + bw - 12, flow_y + flow_h - 64)
+        c.restoreState()
+
+    # --- STEP 1: New Test Row ---
+    _draw_card(c, x1, flow_y, w1, flow_h, stroke=BLUE, stroke_w=1.3)
+    _draw_step_header(x1, w1, "STEP 1", "New Test Row", BLUE)
+    _draw_card(
+        c,
+        x1 + 12,
+        flow_y + 2.02 * inch,
+        w1 - 24,
+        0.92 * inch,
+        fill=BLUE_SOFT,
+        stroke=colors.HexColor("#BFDBFE"),
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 9.8)
+    c.setFillColor(NAVY)
+    c.drawCentredString(x1 + w1 / 2.0, flow_y + 2.66 * inch, "20 Numeric Inputs")
+    c.setFont("Helvetica", 9.3)
+    c.setFillColor(SLATE_MED)
+    c.drawCentredString(x1 + w1 / 2.0, flow_y + 2.40 * inch, "x0,  x1,  x2,  ...  x19")
+    c.setFont("Helvetica", 8.6)
+    c.setFillColor(BLUE)
+    c.drawCentredString(x1 + w1 / 2.0, flow_y + 2.16 * inch, "(~10% of rows have 1–3 blanks)")
+
+    c.setFont("Helvetica-Bold", 9.3)
+    c.setFillColor(NAVY)
+    c.drawString(x1 + 12, flow_y + 1.66 * inch, "Regular Blank Columns:")
+    _draw_wrapped_text(
+        c,
+        "If any regular column (like x0, x4, or x16) is blank, fill it with that column's training average (~0).",
+        x1 + 12,
+        flow_y + 1.44 * inch,
+        w1 - 24,
+        size=9.2,
+        leading=13.2,
+        color=SLATE_DARK,
+    )
+
+    _draw_arrow_right(c, x1 + w1 + 4, x2 - 4, arrow_mid_y, color=BLUE, lw=2.2)
+
+    # --- STEP 2: Check Split (x17 + x11 >= 0?) ---
+    _draw_card(c, x2, flow_y, w2, flow_h, stroke=BLUE, stroke_w=1.3)
+    _draw_step_header(x2, w2, "STEP 2", "Pick the Matching Line", BLUE)
+
+    _draw_card(
+        c,
+        x2 + 12,
+        flow_y + 2.46 * inch,
+        w2 - 24,
+        0.48 * inch,
+        fill=NAVY,
+        stroke=NAVY,
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 10.2)
+    c.setFillColor(WHITE)
+    c.drawCentredString(x2 + w2 / 2.0, flow_y + 2.64 * inch, "Check:   x17 + x11 >= 0 ?")
+
+    # Branch A
+    _draw_card(
+        c,
+        x2 + 12,
+        flow_y + 1.72 * inch,
+        w2 - 24,
+        0.58 * inch,
+        fill=BLUE_SOFT,
+        stroke=BLUE,
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 9.4)
+    c.setFillColor(BLUE)
+    c.drawString(x2 + 22, flow_y + 2.08 * inch, "If  x17 + x11 < 0   (Half A):")
+    c.setFont("Helvetica", 9.1)
+    c.setFillColor(SLATE_DARK)
+    c.drawString(x2 + 22, flow_y + 1.87 * inch, "Use Clean Line A   (trained on Half A clean rows)")
+
+    # Branch B
+    _draw_card(
+        c,
+        x2 + 12,
+        flow_y + 1.02 * inch,
+        w2 - 24,
+        0.58 * inch,
+        fill=colors.HexColor("#FFF7ED"),
+        stroke=colors.HexColor("#F97316"),
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 9.4)
+    c.setFillColor(colors.HexColor("#C2410C"))
+    c.drawString(x2 + 22, flow_y + 1.38 * inch, "If  x17 + x11 >= 0   (Half B):")
+    c.setFont("Helvetica", 9.1)
+    c.setFillColor(SLATE_DARK)
+    c.drawString(x2 + 22, flow_y + 1.17 * inch, "Use Clean Line B   (trained on Half B clean rows)")
+
+    # Branch C (missing x11 or x17)
+    _draw_card(
+        c,
+        x2 + 12,
+        flow_y + 0.18 * inch,
+        w2 - 24,
+        0.72 * inch,
+        fill=colors.HexColor("#FEFCE8"),
+        stroke=AMBER,
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 9.1)
+    c.setFillColor(AMBER)
+    c.drawString(x2 + 22, flow_y + 0.68 * inch, "If  x11 or x17 is blank:")
+    _draw_wrapped_text(
+        c,
+        "Estimate the chance of each half and take a weighted average of Line A and Line B.",
+        x2 + 22,
+        flow_y + 0.50 * inch,
+        w2 - 44,
+        size=8.7,
+        leading=12.0,
+        color=SLATE_DARK,
+    )
+
+    _draw_arrow_right(c, x2 + w2 + 4, x3 - 4, arrow_mid_y, color=RED, lw=2.2)
+
+    # --- STEP 3: Add Expected Outlier Shift ---
+    _draw_card(c, x3, flow_y, w3, flow_h, stroke=RED, stroke_w=1.3)
+    _draw_step_header(x3, w3, "STEP 3", "Add Outlier Adjustment", RED)
+
+    _draw_card(
+        c,
+        x3 + 12,
+        flow_y + 2.02 * inch,
+        w3 - 24,
+        0.92 * inch,
+        fill=RED_SOFT,
+        stroke=colors.HexColor("#FECACA"),
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 9.2)
+    c.setFillColor(RED)
+    c.drawString(x3 + 20, flow_y + 2.68 * inch, "Outlier Drop Formula (Δ):")
+    c.setFont("Helvetica-Bold", 9.3)
+    c.setFillColor(NAVY)
+    c.drawString(x3 + 20, flow_y + 2.44 * inch, "Δ = -4.00·x11² + 4.42·ln(|x6|+0.5) - 0.14")
+    c.setFont("Helvetica", 8.7)
+    c.setFillColor(SLATE_MED)
+    c.drawString(x3 + 20, flow_y + 2.18 * inch, "Every row has a 12.7% chance of this drop.")
+
+    _draw_card(
+        c,
+        x3 + 12,
+        flow_y + 1.32 * inch,
+        w3 - 24,
+        0.54 * inch,
+        fill=BG_LIGHT,
+        stroke=CARD_BORDER,
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 10.2)
+    c.setFillColor(NAVY)
+    c.drawCentredString(x3 + w3 / 2.0, flow_y + 1.54 * inch, "Add expected shift:   + 0.127 × Δ")
+
+    c.setFont("Helvetica-Bold", 9.1)
+    c.setFillColor(NAVY)
+    c.drawString(x3 + 12, flow_y + 1.04 * inch, "If x11 or x6 is blank:")
+    _draw_wrapped_text(
+        c,
+        "Plug in the true training averages of x11² (31.3) and ln(|x6|+0.5) (2.14) instead of 0.",
+        x3 + 12,
+        flow_y + 0.82 * inch,
+        w3 - 24,
+        size=9.0,
+        leading=12.8,
+        color=SLATE_DARK,
+    )
+
+    _draw_arrow_right(c, x3 + w3 + 4, x4 - 4, arrow_mid_y, color=EMERALD, lw=2.2)
+
+    # --- STEP 4: Final Prediction ---
+    _draw_card(c, x4, flow_y, w4, flow_h, fill=EMERALD_SOFT, stroke=EMERALD, stroke_w=1.6)
+    _draw_step_header(x4, w4, "STEP 4", "Final Prediction", EMERALD)
+
+    _draw_card(
+        c,
+        x4 + 12,
+        flow_y + 1.88 * inch,
+        w4 - 24,
+        1.04 * inch,
+        fill=WHITE,
+        stroke=EMERALD,
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 9.2)
+    c.setFillColor(SLATE_MED)
+    c.drawCentredString(x4 + w4 / 2.0, flow_y + 2.66 * inch, "Model 1 Equation")
+    c.setFont("Helvetica-Bold", 11.4)
+    c.setFillColor(NAVY)
+    c.drawCentredString(x4 + w4 / 2.0, flow_y + 2.34 * inch, "y_pred =")
+    c.setFont("Helvetica-Bold", 10.4)
+    c.setFillColor(EMERALD)
+    c.drawCentredString(x4 + w4 / 2.0, flow_y + 2.06 * inch, "clean_line + 0.127 × Δ")
+
+    c.setFont("Helvetica-Bold", 22.0)
+    c.setFillColor(EMERALD)
+    c.drawCentredString(x4 + w4 / 2.0, flow_y + 1.24 * inch, "0.65061")
+    c.setFont("Helvetica-Bold", 9.4)
+    c.setFillColor(NAVY)
+    c.drawCentredString(x4 + w4 / 2.0, flow_y + 0.96 * inch, "Public LB R²  (#1)")
+    c.setFont("Helvetica", 9.0)
+    c.setFillColor(SLATE_MED)
+    c.drawCentredString(x4 + w4 / 2.0, flow_y + 0.62 * inch, "10-Fold CV:  0.63894")
+    c.drawCentredString(x4 + w4 / 2.0, flow_y + 0.38 * inch, "Gain vs Baseline:  +0.365")
+
+    # --- Bottom strip: How We Trained Both Pieces ---
+    tr_y = 0.58 * inch
+    tr_h = 1.38 * inch
+    _draw_card(c, MARGIN_X, tr_y, PAGE_W - 2 * MARGIN_X, tr_h, fill=WHITE, stroke=CARD_BORDER)
+    c.setFont("Helvetica-Bold", 10.6)
+    c.setFillColor(NAVY)
+    c.drawString(
+        MARGIN_X + 16, tr_y + tr_h - 22, "How We Trained the Two Pieces (Zero Outlier Distortion)"
+    )
+
+    tr_half = (PAGE_W - 2 * MARGIN_X - 48) / 2.0
+    _draw_card(
+        c,
+        MARGIN_X + 16,
+        tr_y + 12,
+        tr_half,
+        tr_h - 44,
+        fill=BLUE_SOFT,
+        stroke=colors.HexColor("#BFDBFE"),
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 9.4)
+    c.setFillColor(BLUE)
+    c.drawString(MARGIN_X + 26, tr_y + tr_h - 48, "Training Part A — Clean Lines (87% Clean Rows)")
+    _draw_wrapped_text(
+        c,
+        "First filter out the ~13% extreme red outliers, then run ordinary Linear Regression on the ~87% clean rows in Half A and Half B so outliers never tilt the slopes.",
+        MARGIN_X + 26,
+        tr_y + tr_h - 65,
+        tr_half - 20,
+        size=8.9,
+        leading=12.0,
+        color=SLATE_DARK,
+    )
+
+    tr_rx = MARGIN_X + 32 + tr_half
+    _draw_card(
+        c,
+        tr_rx,
+        tr_y + 12,
+        tr_half,
+        tr_h - 44,
+        fill=RED_SOFT,
+        stroke=colors.HexColor("#FECACA"),
+        radius=6,
+    )
+    c.setFont("Helvetica-Bold", 9.4)
+    c.setFillColor(RED)
+    c.drawString(tr_rx + 10, tr_y + tr_h - 48, "Training Part B — Outlier Curve Δ (13% Red Rows)")
+    _draw_wrapped_text(
+        c,
+        "Take ONLY the ~13% red outlier errors (Actual − clean_line) and fit a small Linear Regression on [x11², ln(|x6|+0.5)] to learn the exact weights (-4.00, +4.42, -0.14).",
+        tr_rx + 10,
+        tr_y + tr_h - 65,
+        tr_half - 20,
+        size=8.9,
+        leading=12.0,
+        color=SLATE_DARK,
+    )
+    c.showPage()
+
+    # =========================================================================
+    # SLIDE 8: Experiments (5/5) — Full CV Progression & Gain Scorecard
+    # =========================================================================
+    _draw_slide_chrome(
+        c,
+        "Every improvement built steadily from 0.260 up to 0.639 CV and 0.651 Public LB.",
+        "Full Experiment Progression",
+        8,
+        total_slides,
+    )
+
+    prog_w = 7.45 * inch
     _draw_card(c, MARGIN_X, 0.60 * inch, prog_w, PAGE_H - 1.78 * inch)
     _draw_image_fit(
         c,
@@ -948,76 +1405,87 @@ def build_deck(paths: ProjectPaths) -> Path:
     rx = MARGIN_X + prog_w + 0.24 * inch
     rw = PAGE_W - MARGIN_X - rx
     _draw_card(c, rx, 0.60 * inch, rw, PAGE_H - 1.78 * inch)
-    c.setFont("Helvetica-Bold", 12.2)
+    c.setFont("Helvetica-Bold", 12.6)
     c.setFillColor(NAVY)
-    c.drawString(rx + 16, PAGE_H - 1.42 * inch, "Final Model 1: Exact Formula & 3 Steps")
+    c.drawString(rx + 16, PAGE_H - 1.44 * inch, "Where Every Gain Came From")
 
-    # Highlighted exact formula box for Model 1
-    fbox_y = PAGE_H - 2.52 * inch
-    fbox_h = 0.96 * inch
+    ladder = [
+        (
+            "1. Single Straight Line",
+            "0.267 CV",
+            "Baseline floor (matches Kaggle ~0.286)",
+            SLATE_MED,
+            BG_LIGHT,
+            CARD_BORDER,
+        ),
+        (
+            "2. Split Into Two Halves",
+            "0.603 CV   (+0.336)",
+            "Separate lines for x17 + x11 < 0 vs. >= 0",
+            BLUE,
+            BLUE_SOFT,
+            BLUE,
+        ),
+        (
+            "3. Outlier-Safe Fit + Shift",
+            "0.635 CV   (+0.033)",
+            "Fit on 87% clean rows + add 0.127 × Δ",
+            BLUE,
+            BLUE_SOFT,
+            BLUE,
+        ),
+        (
+            "4. Smart Missing Values",
+            "0.639 CV   (+0.004)",
+            "True averages (31.3, 2.14) + split blending",
+            EMERALD,
+            EMERALD_SOFT,
+            EMERALD,
+        ),
+    ]
+    ly8 = PAGE_H - 1.74 * inch
+    step_h8 = 0.94 * inch
+    step_gap8 = 0.15 * inch
+    for title_s, score_s, desc_s, acc_c, bg_c, brd_c in ladder:
+        ly8 -= step_h8
+        _draw_card(
+            c, rx + 14, ly8, rw - 28, step_h8, fill=bg_c, stroke=brd_c, radius=7, stroke_w=1.1
+        )
+        c.setFont("Helvetica-Bold", 10.2)
+        c.setFillColor(NAVY)
+        c.drawString(rx + 26, ly8 + step_h8 - 22, title_s)
+        c.setFont("Helvetica-Bold", 12.0)
+        c.setFillColor(acc_c)
+        c.drawString(rx + 26, ly8 + step_h8 - 42, score_s)
+        c.setFont("Helvetica", 8.9)
+        c.setFillColor(SLATE_MED)
+        c.drawString(rx + 26, ly8 + 12, desc_s)
+        ly8 -= step_gap8
+
+    # Final Kaggle callout pill at bottom of right card
     _draw_card(
         c,
         rx + 14,
-        fbox_y,
+        0.78 * inch,
         rw - 28,
-        fbox_h,
-        fill=BLUE_SOFT,
-        stroke=BLUE,
+        0.54 * inch,
+        fill=NAVY,
+        stroke=NAVY,
         radius=6,
-        stroke_w=1.2,
     )
-    c.setFont("Helvetica-Bold", 10.6)
-    c.setFillColor(NAVY)
-    c.drawString(rx + 24, fbox_y + fbox_h - 20, "y_pred  =  clean_line  +  0.127 × Δ")
-    c.setFont("Helvetica", 9.0)
-    c.setFillColor(SLATE_DARK)
-    c.drawString(
-        rx + 24,
-        fbox_y + fbox_h - 38,
-        "clean_line  =  Line A (if x17 + x11 < 0)   else   Line B",
-    )
-    c.setFont("Helvetica-Bold", 9.0)
-    c.setFillColor(BLUE)
-    c.drawString(
-        rx + 24,
-        fbox_y + fbox_h - 56,
-        "Δ  =  -4.00·x11²  +  4.42·ln(|x6| + 0.5)  -  0.14",
-    )
-
-    exp4_bullets = [
-        (
-            "Step 1 — Fit Two Clean Lines (+0.014 R²):",
-            "Ignore the ~12.7% red outliers (using RANSAC / error filtering), then fit ordinary Linear Regression on the ~87.3% clean rows in Half A (x17+x11 < 0) and Half B (>= 0).",
-        ),
-        (
-            "Step 2 — How We Get Δ & Why × 0.127:",
-            "Take ONLY the red outlier errors (Actual − clean_line) and run Linear Regression on [x11², ln(|x6|+0.5)] to learn Δ's exact weights (-4.00, +4.42, -0.14). For any test row, plug in its x11 & x6; since every row has a 12.7% chance of that drop, adding 0.127 × Δ minimizes squared error (maximizes R²).",
-        ),
-        (
-            "Step 3 — Handling Any Blank Cell (~10% of rows):",
-            "(a) Any other blank column (e.g. x0, x4, x16): fill with its training mean (~0).  (b) Blank x11 or x6 inside Δ: fill x11² with its true average 31.3 (not 0² = 0) and ln(|x6|+0.5) with 2.14.  (c) Blank x11 or x17 for the split: blend Line A & Line B by normal probability P(x17+x11 >= 0).",
-        ),
-    ]
-    _draw_bullets(
-        c,
-        exp4_bullets,
-        rx + 14,
-        fbox_y - 16,
-        rw - 28,
-        size=9.15,
-        leading=12.7,
-        gap=8.5,
-    )
+    c.setFont("Helvetica-Bold", 10.5)
+    c.setFillColor(WHITE)
+    c.drawCentredString(rx + rw / 2.0, 0.99 * inch, "Final Kaggle Public LB:   0.65061   (#1)")
     c.showPage()
 
     # =========================================================================
-    # SLIDE 8: Validation & Overfitting Lesson
+    # SLIDE 9: Validation & Overfitting Lesson
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "Model Evaluation & A Real Overfitting Lesson (Lecture 3)",
+        "Adding |x0| raised training CV but dropped unseen Kaggle score — proving it overfit.",
         "Validation & Final Selection",
-        8,
+        9,
         total_slides,
     )
 
@@ -1032,21 +1500,21 @@ def build_deck(paths: ProjectPaths) -> Path:
     sub_rows = [
         [
             "Model 1",
-            "y_pred = clean_line + 0.127 × Δ  |  Drops red outliers (RANSAC) to fit 2 clean lines; same fixed 12.7% chance for every row",
+            "y_pred = clean_line + 0.127 × Δ  |  Filters out red outliers to fit 2 clean lines; same fixed 12.7% chance for every row",
             "0.63894",
             "0.65061 (#1)",
             "SELECTED (1/2) — Primary",
         ],
         [
             "Model 2",
-            "y_pred = clean_line + p(|x0|) × Δ  |  Same 2 clean lines, but uses Logistic Regression on |x0| to vary outlier chance per row",
+            "y_pred = clean_line + p(|x0|) × Δ  |  Same 2 clean lines, but uses |x0| to vary the outlier chance per row",
             "0.64210",
             "0.63970",
             "Rejected — overfit!",
         ],
         [
             "Model 3",
-            "y_pred = clean_line + 0.128 × Δ  |  Same fixed-chance formula, but subtracts Δ from red rows & fits lines on 100% of rows (EM)",
+            "y_pred = clean_line + 0.128 × Δ  |  Same fixed-chance formula, but subtracts Δ from red rows & fits on 100% of rows",
             "0.63894",
             "0.65040",
             "SELECTED (2/2) — Backup",
@@ -1061,7 +1529,6 @@ def build_deck(paths: ProjectPaths) -> Path:
         "Comparing Our 3 Final Candidate Models (CV on Training Data vs. Unseen Kaggle Test Data)",
     )
 
-    # Custom wrapped 3-row table so formulas & descriptions never clip
     t_x = MARGIN_X
     t_y = 5.82 * inch
     hdr_h = 24.0
@@ -1124,29 +1591,29 @@ def build_deck(paths: ProjectPaths) -> Path:
     c.setFont("Helvetica-Bold", 11.6)
     c.setFillColor(RED)
     c.drawString(MARGIN_X + 16, 3.23 * inch, "How We Knew Model 2 Overfit (Lecture 3)")
-    _draw_bullets(
+    _draw_numbered_cues(
         c,
         [
             (
-                "What Changed vs. Model 1:",
-                "We checked all 20 columns against the ~300 red outliers. One column (|x0|) looked slightly correlated, so Model 2 used Logistic Regression to predict a custom outlier chance p(|x0|) per row (~9%–18%) instead of a flat 12.7%.",
+                "What changed:",
+                "Checking all 20 columns against ~300 red outliers made |x0| look slightly correlated, so Model 2 let |x0| adjust the outlier chance per row (~9%–18%).",
             ),
             (
-                "Textbook Overfitting Proof:",
-                "Training CV went UP (0.6389 -> 0.6421), yet unseen Kaggle test R² DROPPED (-0.0109, from 0.65061 down to 0.63970)!",
+                "Overfitting proof:",
+                "Training CV went UP (0.6389 -> 0.6421), yet unseen Kaggle score DROPPED (-0.0109, to 0.63970).",
             ),
             (
-                "Why CV Got Fooled ('20 Fair Coins'):",
-                "Scanning 20 columns on ~300 outliers is like flipping 20 fair coins — one coin (|x0|) looks lucky in training purely by chance, then fails on new test rows.",
+                "20 Fair Coins lesson:",
+                "Testing 20 columns on ~300 rows easily picks up random luck that vanishes on new data.",
             ),
         ],
         MARGIN_X + 14,
-        2.96 * inch,
+        2.92 * inch,
         card_w2 - 28,
-        size=9.15,
-        leading=12.6,
-        gap=7.0,
-        bullet_color=RED,
+        size=9.3,
+        leading=13.0,
+        gap=10.0,
+        badge_color=RED,
     )
 
     rx2 = MARGIN_X + card_w2 + 0.24 * inch
@@ -1154,40 +1621,40 @@ def build_deck(paths: ProjectPaths) -> Path:
     c.setFont("Helvetica-Bold", 11.6)
     c.setFillColor(EMERALD)
     c.drawString(rx2 + 16, 3.23 * inch, "Kaggle Final Grading & Why Model 1 + Model 3")
-    _draw_bullets(
+    _draw_numbered_cues(
         c,
         [
             (
-                "How Kaggle Final Scoring Works:",
-                "Kaggle splits test.csv into 48% Public LB (shown live) and 52% Private LB (hidden until close, decides final rank) and lets us pick 2 final models.",
+                "Kaggle's 2-pick rule:",
+                "Kaggle splits test.csv into 48% Public (live) and 52% Private (hidden final grade) and lets us select 2 models.",
             ),
             (
-                "Model 1 vs. Model 3 (Same Formula, 2 Fits):",
-                "Model 1 drops red rows while fitting the two lines. Model 3 subtracts estimated Δ from red rows and refits on 100% of rows iteratively (EM = Expectation-Maximization). Both use a constant ~12.7% chance.",
+                "Model 1 vs. Model 3:",
+                "Same formula (constant ~12.7% chance). Model 1 drops red rows to fit the lines; Model 3 subtracts Δ iteratively to fit on 100% of rows.",
             ),
             (
-                "Why Pick Both for Private LB:",
-                "Two independent fitting methods achieved nearly identical Kaggle scores (0.65061 & 0.65040) — giving us two simple, low-variance models for the hidden 52% test set.",
+                "Why pick both:",
+                "Two independent fitting methods scored nearly identically (0.65061 & 0.65040) — our two simplest, safest choices.",
             ),
         ],
         rx2 + 14,
-        2.96 * inch,
+        2.92 * inch,
         card_w2 - 28,
-        size=9.15,
-        leading=12.6,
-        gap=7.0,
-        bullet_color=EMERALD,
+        size=9.3,
+        leading=13.0,
+        gap=10.0,
+        badge_color=EMERALD,
     )
     c.showPage()
 
     # =========================================================================
-    # SLIDE 9: Reproducible Codebase & Direct GitHub Links
+    # SLIDE 10: Reproducible Codebase & Direct GitHub Links
     # =========================================================================
     _draw_slide_chrome(
         c,
-        "Clean, Modular Codebase & Links to Reproduce Final Score",
+        "Clean, modular code reproduces our exact 0.65061 score in one command.",
         "Code & Reproducibility",
-        9,
+        10,
         total_slides,
     )
 

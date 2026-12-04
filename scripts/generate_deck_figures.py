@@ -282,7 +282,7 @@ def save_experiment_progression_figure(paths: ProjectPaths, final_lb: float) -> 
     stages = [
         ("Weighted k-NN (k=25, Lecture 6)", 0.2602, "#94A3B8"),
         ("Ridge Linear Regression (Lecture 7)", 0.2675, "#94A3B8"),
-        ("Cubic Spline Ridge (1D Curves Only)", 0.2945, "#94A3B8"),
+        ("1D Curves + Ridge", 0.2945, "#94A3B8"),
         ("LightGBM (Raw Features)", 0.4256, "#64748B"),
         ("Degree-2 Polynomial + Ridge (Lecture 7)", 0.4410, "#64748B"),
         ("CatBoost (Raw Features)", 0.4526, "#64748B"),
